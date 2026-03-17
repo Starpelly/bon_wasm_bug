@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 
 using Bon;
 using RaylibBeef;
@@ -32,6 +33,31 @@ class Program
 	class ExampleSerialize
 	{
 		public String Text = new .() ~ delete _;
+
+		[BonKeepUnlessSet]
+		public List<BaseThing> Things = new .() ~ DeleteContainerAndItems!(_);
+	}
+
+	[BonTarget]
+	abstract class BaseThing
+	{
+		public int Number1;
+	}
+
+	[BonTarget, BonPolyName("NewThing")]
+	class NewThing : BaseThing
+	{
+		public int Number2;
+
+		public this()
+		{
+
+		}
+
+		public this(int num)
+		{
+			this.Number1 = num;
+		}
 	}
 
 	public static int Main(String[] args)
@@ -41,6 +67,21 @@ class Program
 
 		let example = scope ExampleSerialize();
 		example.Text.Set("example text");
+		example.Things.Add(new NewThing(69));
+
+		// In this context, val.dataPtr is a pointer to the field Text memory in ExampleSerialize, so we store the object reference (which is a void* generally) in there
+		// I concede that this does not look intuitive, but its very generally usable. Also see Deserialize.MakeInstanceRef for where its called from.
+		/*
+		// This isn't necessary, apparently.
+		gBonEnv.allocHandlers.Add(typeof(ExampleSerialize), new (val) => {
+			*((void**)val.dataPtr) = Internal.UnsafeCastToPtr(new ExampleSerialize());
+		});
+		*/
+		gBonEnv.allocHandlers.Add(typeof(String), new (val) => {
+			*((void**)val.dataPtr) = Internal.UnsafeCastToPtr(new String());
+		});
+
+		gBonEnv.RegisterPolyType!(typeof(NewThing));
 
 		let serialized = Bon.Serialize(example, .. scope .());
 
@@ -51,7 +92,7 @@ class Program
 		Bon.Deserialize<ExampleSerialize>(ref deserialized, serialized);
 
 		Console.WriteLine(scope $"Serialized: {serialized}");
-		Console.WriteLine(scope $"Deserialized: {deserialized}");
+		Console.WriteLine(scope $"Deserialized: {deserialized}, ({deserialized.Things[0]})");
 
 #if BF_PLATFORM_WASM
 		emscripten_set_main_loop(=> EmscriptenMainLoop, 0, 1);
