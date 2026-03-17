@@ -87,8 +87,17 @@ class Program
 
 		ExampleSerialize deserialized = null;
 
+		// Here's something interesting:
+		// If you put this here:
+		//
+		// Console.WriteLine(scope $"Serialized: {serialized}");
+		//
+		// The browser tab will wait forever trying to do something.
+		// My working theory is that Strings in Beef WASM are just completely inherently screwed in some way.
+
 		// This line fails on wasm, but works perfectly fine on Windows.
-		// If you run the "game" in Chrome, and open the developer web tools (firefox doesn't work, I guess), it says: "Assert failed: String has been frozen at line 865 in c:\Users\{USER_NAME}\AppData\Local\BeefLang\BeefLibs\corlib\src\String.bf"
+		// THIS time, we appear to get a normal assert error? Something about bracketDepth == 0 at line 678, which is weird because the serialization should be one line.
+		// Unless I'm misunderstanding the error.
 		Bon.Deserialize<ExampleSerialize>(ref deserialized, serialized);
 
 		Console.WriteLine(scope $"Serialized: {serialized}");
