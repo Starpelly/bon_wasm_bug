@@ -47,7 +47,7 @@ class Program
 		ExampleSerialize deserialized = null;
 
 		// This line fails on wasm, but works perfectly fine on Windows.
-		// If you run the "game" in Chrome Web Tools (firefox doesn't work, I guess), it says: "Assert failed: String has been frozen at line 865 in c:\Users\{USER_NAME}\AppData\Local\BeefLang\BeefLibs\corlib\src\String.bf"
+		// If you run the "game" in Chrome, and open the developer web tools (firefox doesn't work, I guess), it says: "Assert failed: String has been frozen at line 865 in c:\Users\{USER_NAME}\AppData\Local\BeefLang\BeefLibs\corlib\src\String.bf"
 		Bon.Deserialize<ExampleSerialize>(ref deserialized, serialized);
 
 		Console.WriteLine(scope $"Serialized: {serialized}");
