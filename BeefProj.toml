@@ -1,0 +1,9 @@
+FileVersion = 1
+Dependencies = {corlib = "*", bon = "*", raylib-beef = "*"}
+
+[Project]
+Name = "bon_wasm_bug"
+StartupObject = "bon_wasm_bug.Program"
+
+[Configs.Debug.wasm32]
+OtherLinkFlags = "$(LinkFlags) -gsource-map -s ASSERTIONS=2 -s ALLOW_MEMORY_GROWTH=1 -s ENVIRONMENT=web"

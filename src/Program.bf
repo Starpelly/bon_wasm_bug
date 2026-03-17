@@ -1,0 +1,104 @@
+using System;
+
+using Bon;
+using RaylibBeef;
+
+namespace bon_wasm_bug;
+
+class Program
+{
+	private const let ColBeefMain = Color(165, 47, 78, 255);
+	private const let ColBeefOutline = Color(243, 157, 157, 255);
+
+#if BF_PLATFORM_WASM
+	private function void em_callback_func();
+
+	[CLink, CallingConvention(.Stdcall)]
+	private static extern void emscripten_set_main_loop(em_callback_func func, int32 fps, int32 simulateInfinteLoop);
+
+	[CLink, CallingConvention(.Stdcall)]
+	private static extern int32 emscripten_set_main_loop_timing(int32 mode, int32 value);
+
+	[CLink, CallingConvention(.Stdcall)]
+	private static extern double emscripten_get_now();
+
+	private static void EmscriptenMainLoop()
+	{
+		Update();
+	}
+#endif
+
+	[BonTarget]
+	class ExampleSerialize
+	{
+		public String Text = new .() ~ delete _;
+	}
+
+	public static int Main(String[] args)
+	{
+		Raylib.InitWindow(1280, 720, "bon test");
+		Raylib.InitAudioDevice();
+
+		let example = scope ExampleSerialize();
+		example.Text.Set("example text");
+
+		let serialized = Bon.Serialize(example, .. scope .());
+
+		ExampleSerialize deserialized = null;
+
+		// This line fails on wasm, but works perfectly fine on Windows.
+		// If you run the "game" in Chrome Web Tools (firefox doesn't work, I guess), it says: "Assert failed: String has been frozen at line 865 in c:\Users\{USER_NAME}\AppData\Local\BeefLang\BeefLibs\corlib\src\String.bf"
+		Bon.Deserialize<ExampleSerialize>(ref deserialized, serialized);
+
+		Console.WriteLine(scope $"Serialized: {serialized}");
+		Console.WriteLine(scope $"Deserialized: {deserialized}");
+
+#if BF_PLATFORM_WASM
+		emscripten_set_main_loop(=> EmscriptenMainLoop, 0, 1);
+#else
+		while (!Raylib.WindowShouldClose())
+		{
+			Update();
+		}
+#endif
+
+		Raylib.CloseAudioDevice();
+		Raylib.CloseWindow();
+
+		Raylib.CloseWindow();
+
+		return 0;
+	}
+
+	static void Update()
+	{
+		Raylib.BeginDrawing();
+
+		Raylib.ClearBackground(Raylib.RAYWHITE);
+
+		void DrawPlatform(char8* text)
+			=> Raylib.DrawText(text, Raylib.GetScreenWidth() / 2 - (Raylib.MeasureText(text, 50) / 2), 40, 50, ColBeefOutline);
+
+#if BF_PLATFORM_WASM
+		DrawPlatform("webassembly");
+#else
+		DrawPlatform("windows");
+#endif
+
+		Raylib.DrawRectangle(Raylib.GetScreenWidth() / 2 - 128, Raylib.GetScreenHeight() / 2 - 128, 256, 256, ColBeefOutline);
+		Raylib.DrawRectangle(Raylib.GetScreenWidth() / 2 - 112, Raylib.GetScreenHeight() / 2 - 112, 224, 224, ColBeefMain);
+
+		Raylib.DrawText("raylib", Raylib.GetScreenWidth() / 2 - 44, Raylib.GetScreenHeight() / 2, 50, ColBeefOutline);
+		Raylib.DrawText("beef", Raylib.GetScreenWidth() / 2 - 62, Raylib.GetScreenHeight() / 2 + 46, 50, ColBeefOutline);
+
+		Raylib.DrawRectangle(Raylib.GetScreenWidth() / 2 + 54, Raylib.GetScreenHeight() / 2 + 54, 42, 42, ColBeefOutline);
+		Raylib.DrawRectangle(Raylib.GetScreenWidth() / 2 + 62, Raylib.GetScreenHeight() / 2 + 62, 26, 26, Raylib.RAYWHITE);
+
+		Raylib.DrawCircle(Raylib.GetMouseX(), Raylib.GetMouseY(), 20, ColBeefOutline);
+		Raylib.DrawCircle(Raylib.GetMouseX(), Raylib.GetMouseY(), 8, ColBeefMain);
+
+		Raylib.DrawFPS(20, 20);
+
+		Raylib.EndDrawing();
+	}
+}
